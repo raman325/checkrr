@@ -212,3 +212,7 @@ webserver:
   baseurl: "/"
   trustedproxies:
     - 127.0.0.1
+  graphs:
+    scale: "linear"              # "linear" or "logarithmic" - Y-axis scale for historical chart
+    refreshinterval: 10          # seconds between frontend data fetches
+    historylimit: 30             # number of historical runs to display
