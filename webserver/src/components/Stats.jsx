@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState, useEffect } from 'react';
 import Typography from '@mui/material/Typography';
-import { Paper } from "@mui/material";
+import { Paper, Box, ToggleButton, ToggleButtonGroup, TextField, Tooltip as MuiTooltip } from "@mui/material";
 import http from '../http';
 import Grid from '@mui/material/Grid';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Title } from 'chart.js';
@@ -226,7 +226,43 @@ export default function Stats() {
       >
         Stats
       </Typography>
-      <br/>
+      {graphConfig && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, pb: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MuiTooltip title={scale !== graphConfig.scale ? `Server default: ${graphConfig.scale}` : ''}>
+              <ToggleButtonGroup
+                value={scale}
+                exclusive
+                onChange={(e, val) => { if (val) setScale(val); }}
+                size="small"
+              >
+                <ToggleButton value="linear" sx={{ textTransform: 'none', fontSize: '0.75rem' }}>Linear</ToggleButton>
+                <ToggleButton value="logarithmic" sx={{ textTransform: 'none', fontSize: '0.75rem' }}>Log</ToggleButton>
+              </ToggleButtonGroup>
+            </MuiTooltip>
+            {scale !== graphConfig.scale && (
+              <span style={{ fontSize: '0.7rem', fontStyle: 'italic', opacity: 0.7 }}>override</span>
+            )}
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TextField
+              label="Refresh (s)"
+              type="number"
+              size="small"
+              value={refreshInterval}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10);
+                if (val > 0) setRefreshInterval(val);
+              }}
+              inputProps={{ min: 1, style: { width: '60px', fontSize: '0.8rem' } }}
+              sx={{ '& .MuiInputLabel-root': { fontSize: '0.75rem' } }}
+            />
+            {refreshInterval !== graphConfig.refreshInterval && (
+              <span style={{ fontSize: '0.7rem', fontStyle: 'italic', opacity: 0.7 }}>override</span>
+            )}
+          </Box>
+        </Box>
+      )}
       <Grid container spacing={2}>
         <Grid item xs={4}>
             <Pie data={filteredPieData} options={pieOptions}/>
