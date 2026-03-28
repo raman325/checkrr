@@ -33,6 +33,7 @@ var cronEntry cron.EntryID
 var checkrrInstance *check.Checkrr
 var checkrrLogger *logging.Log
 var localizer *i18n.Localizer
+var graphConfig GraphConfig
 
 type Webserver struct {
 	Port           int
@@ -83,6 +84,22 @@ func (w *Webserver) FromConfig(conf *koanf.Koanf, c chan []string, checkrr *chec
 	checkrrLogger = checkrr.Logger
 
 	localizer = l
+
+	// Graph config with defaults
+	graphConfig = GraphConfig{
+		Scale:           "linear",
+		RefreshInterval: 10,
+		HistoryLimit:    30,
+	}
+	if conf.Exists("graphs.scale") {
+		graphConfig.Scale = conf.String("graphs.scale")
+	}
+	if conf.Exists("graphs.refreshinterval") {
+		graphConfig.RefreshInterval = conf.Int("graphs.refreshinterval")
+	}
+	if conf.Exists("graphs.historylimit") {
+		graphConfig.HistoryLimit = conf.Int("graphs.historylimit")
+	}
 }
 
 func (w *Webserver) AddScheduler(cron *cron.Cron, entryid cron.EntryID) {
@@ -391,4 +408,10 @@ type Stats struct {
 	NonVideo          uint64        `json:"nonVideo"`
 	Running           bool          `json:"running"`
 	Diff              time.Duration `json:"timeDiff"`
+}
+
+type GraphConfig struct {
+	Scale           string `koanf:"scale" json:"scale"`
+	RefreshInterval int    `koanf:"refreshinterval" json:"refreshInterval"`
+	HistoryLimit    int    `koanf:"historylimit" json:"historyLimit"`
 }
