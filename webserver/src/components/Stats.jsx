@@ -17,7 +17,7 @@ export default function Stats() {
   const [graphConfig, setGraphConfig] = useState(null)
   const [scale, setScale] = useState('linear')
   const [refreshInterval, setRefreshInterval] = useState(10)
-  const [hiddenDatasets, setHiddenDatasets] = useState(new Set())
+  const [hiddenDatasets, setHiddenDatasets] = useState(new Set()) // Set of stat name strings
 
   ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Title);
 
@@ -112,30 +112,33 @@ export default function Stats() {
   }
   
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, refreshInterval * 1000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line
-  }, [refreshInterval])
-
-  useEffect(() => {
     http.get('./api/config/graphs')
       .then(config => {
         setGraphConfig(config)
         setScale(config.scale || 'linear')
         setRefreshInterval(config.refreshInterval || 10)
       })
-      .catch(() => {})
+      .catch(() => {
+        setGraphConfig({scale: 'linear', refreshInterval: 10, historyLimit: 30})
+      })
   }, [])
 
-  const handleLegendClick = (e, legendItem, legend) => {
-    const index = legendItem.index !== undefined ? legendItem.index : legendItem.datasetIndex;
+  useEffect(() => {
+    if (!graphConfig) return;
+    fetchData();
+    const interval = setInterval(fetchData, refreshInterval * 1000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line
+  }, [graphConfig, refreshInterval])
+
+  const handleLegendClick = (e, legendItem) => {
+    const name = legendItem.text;
     setHiddenDatasets(prev => {
       const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
+      if (next.has(name)) {
+        next.delete(name);
       } else {
-        next.add(index);
+        next.add(name);
       }
       return next;
     });
@@ -150,12 +153,12 @@ export default function Stats() {
       legend: {
         onClick: handleLegendClick,
         labels: {
-          generateLabels: (chart) => {
+          generateLabels: () => {
             return piedata.labels.map((label, i) => ({
               text: label,
               fillStyle: piedata.datasets[0]?.backgroundColor[i],
               strokeStyle: piedata.datasets[0]?.borderColor[i],
-              hidden: hiddenDatasets.has(i),
+              hidden: hiddenDatasets.has(label),
               index: i,
             }));
           },
@@ -172,12 +175,12 @@ export default function Stats() {
       legend: {
         onClick: handleLegendClick,
         labels: {
-          generateLabels: (chart) => {
+          generateLabels: () => {
             return linedata.datasets.map((ds, i) => ({
               text: ds.label,
               fillStyle: ds.backgroundColor,
               strokeStyle: ds.borderColor,
-              hidden: hiddenDatasets.has(i),
+              hidden: hiddenDatasets.has(ds.label),
               datasetIndex: i,
             }));
           },
@@ -192,18 +195,18 @@ export default function Stats() {
   };
 
   const filteredPieData = {
-    labels: piedata.labels.filter((_, i) => !hiddenDatasets.has(i)),
+    labels: piedata.labels.filter(label => !hiddenDatasets.has(label)),
     datasets: piedata.datasets.map(ds => ({
       ...ds,
-      data: ds.data.filter((_, i) => !hiddenDatasets.has(i)),
-      backgroundColor: ds.backgroundColor.filter((_, i) => !hiddenDatasets.has(i)),
-      borderColor: ds.borderColor.filter((_, i) => !hiddenDatasets.has(i)),
+      data: ds.data.filter((_, i) => !hiddenDatasets.has(piedata.labels[i])),
+      backgroundColor: ds.backgroundColor.filter((_, i) => !hiddenDatasets.has(piedata.labels[i])),
+      borderColor: ds.borderColor.filter((_, i) => !hiddenDatasets.has(piedata.labels[i])),
     })),
   };
 
   const filteredLineData = {
     labels: linedata.labels,
-    datasets: linedata.datasets.filter((_, i) => !hiddenDatasets.has(i)),
+    datasets: linedata.datasets.filter(ds => !hiddenDatasets.has(ds.label)),
   };
 
   return (

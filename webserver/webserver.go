@@ -92,7 +92,10 @@ func (w *Webserver) FromConfig(conf *koanf.Koanf, c chan []string, checkrr *chec
 		HistoryLimit:    30,
 	}
 	if conf.Exists("graphs.scale") {
-		graphConfig.Scale = conf.String("graphs.scale")
+		s := conf.String("graphs.scale")
+		if s == "linear" || s == "logarithmic" {
+			graphConfig.Scale = s
+		}
 	}
 	if conf.Exists("graphs.refreshinterval") {
 		graphConfig.RefreshInterval = conf.Int("graphs.refreshinterval")
