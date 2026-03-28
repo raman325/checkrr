@@ -152,6 +152,7 @@ func createServer(w *Webserver) *gin.Engine {
 	api.GET("/stats/historical", getHistoricalStats)
 	api.GET("/schedule", getSchedule)
 	api.POST("/run", runCheckrr)
+	api.GET("/config/graphs", getGraphConfig)
 
 	if w.tls {
 		message := localizer.MustLocalize(&i18n.LocalizeConfig{
@@ -315,7 +316,11 @@ func getHistoricalStats(ctx *gin.Context) {
 		}
 		return nil
 	})
-	for len(stats) > 30 {
+	limit := graphConfig.HistoryLimit
+	if limit <= 0 {
+		limit = 30
+	}
+	for len(stats) > limit {
 		_, stats = stats[0], stats[1:]
 	}
 	if err != nil {
@@ -342,6 +347,10 @@ func getSchedule(ctx *gin.Context) {
 func runCheckrr(ctx *gin.Context) {
 	go checkrrInstance.Run()
 	ctx.JSON(200, nil)
+}
+
+func getGraphConfig(ctx *gin.Context) {
+	ctx.JSON(200, graphConfig)
 }
 
 // file system code
