@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography';
 import { Paper } from "@mui/material";
 import http from '../http';
 import Grid from '@mui/material/Grid';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Title } from 'chart.js';
+import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Title } from 'chart.js';
 import { Pie, Line } from 'react-chartjs-2';
 
 export default function Stats() {
@@ -14,8 +14,11 @@ export default function Stats() {
   "rgba(188, 33, 3, 0.5)","rgba(38, 46, 252, 0.5)","rgba(248, 185, 75, 0.5)","rgba(251, 133, 55, 0.5)","rgba(139, 227, 251, 0.5)","rgba(94, 166, 191, 0.5)"])
   const [borderColors] = useState(["rgb(150, 11, 143)","rgb(80, 137, 25)","rgb(139, 43, 254)","rgb(250, 39, 49)","rgb(37, 99, 151)",
   "rgb(188, 33, 3)","rgb(38, 46, 252)","rgb(248, 185, 75)","rgb(251, 133, 55)","rgb(139, 227, 251)","rgb(94, 166, 191)"])
+  const [graphConfig, setGraphConfig] = useState(null)
+  const [scale, setScale] = useState('linear')
+  const [refreshInterval, setRefreshInterval] = useState(10)
 
-  ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Title);
+  ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Title);
 
   function fetchData() {
     http.get('./api/stats/current')
@@ -109,10 +112,20 @@ export default function Stats() {
   
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 10000);
+    const interval = setInterval(fetchData, refreshInterval * 1000);
     return () => clearInterval(interval);
     // eslint-disable-next-line
-  },[])
+  }, [refreshInterval])
+
+  useEffect(() => {
+    http.get('./api/config/graphs')
+      .then(config => {
+        setGraphConfig(config)
+        setScale(config.scale || 'linear')
+        setRefreshInterval(config.refreshInterval || 10)
+      })
+      .catch(() => {})
+  }, [])
 
   const pieOptions = {
     plugins: {
@@ -127,6 +140,11 @@ export default function Stats() {
       title: {
         display: true,
         text: 'Historical Stats',
+      },
+    },
+    scales: {
+      y: {
+        type: scale,
       },
     },
   };
