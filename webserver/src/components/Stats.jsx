@@ -17,6 +17,7 @@ export default function Stats() {
   const [graphConfig, setGraphConfig] = useState(null)
   const [scale, setScale] = useState('linear')
   const [refreshInterval, setRefreshInterval] = useState(10)
+  const [hiddenDatasets, setHiddenDatasets] = useState(new Set())
 
   ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, LogarithmicScale, PointElement, LineElement, Title);
 
@@ -127,11 +128,38 @@ export default function Stats() {
       .catch(() => {})
   }, [])
 
+  const handleLegendClick = (e, legendItem, legend) => {
+    const index = legendItem.index !== undefined ? legendItem.index : legendItem.datasetIndex;
+    setHiddenDatasets(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  };
+
   const pieOptions = {
     plugins: {
       title: {
         display: true,
         text: 'Last Run',
+      },
+      legend: {
+        onClick: handleLegendClick,
+        labels: {
+          generateLabels: (chart) => {
+            return piedata.labels.map((label, i) => ({
+              text: label,
+              fillStyle: piedata.datasets[0]?.backgroundColor[i],
+              strokeStyle: piedata.datasets[0]?.borderColor[i],
+              hidden: hiddenDatasets.has(i),
+              index: i,
+            }));
+          },
+        },
       },
     },
   };
@@ -141,6 +169,20 @@ export default function Stats() {
         display: true,
         text: 'Historical Stats',
       },
+      legend: {
+        onClick: handleLegendClick,
+        labels: {
+          generateLabels: (chart) => {
+            return linedata.datasets.map((ds, i) => ({
+              text: ds.label,
+              fillStyle: ds.backgroundColor,
+              strokeStyle: ds.borderColor,
+              hidden: hiddenDatasets.has(i),
+              datasetIndex: i,
+            }));
+          },
+        },
+      },
     },
     scales: {
       y: {
@@ -148,6 +190,22 @@ export default function Stats() {
       },
     },
   };
+
+  const filteredPieData = {
+    labels: piedata.labels.filter((_, i) => !hiddenDatasets.has(i)),
+    datasets: piedata.datasets.map(ds => ({
+      ...ds,
+      data: ds.data.filter((_, i) => !hiddenDatasets.has(i)),
+      backgroundColor: ds.backgroundColor.filter((_, i) => !hiddenDatasets.has(i)),
+      borderColor: ds.borderColor.filter((_, i) => !hiddenDatasets.has(i)),
+    })),
+  };
+
+  const filteredLineData = {
+    labels: linedata.labels,
+    datasets: linedata.datasets.filter((_, i) => !hiddenDatasets.has(i)),
+  };
+
   return (
     <Paper elevation={3}>
       <Typography
@@ -171,10 +229,10 @@ export default function Stats() {
       <br/>
       <Grid container spacing={2}>
         <Grid item xs={4}>
-            <Pie data={piedata} options={pieOptions}/>
+            <Pie data={filteredPieData} options={pieOptions}/>
         </Grid>
         <Grid item xs={8}>
-            <Line data={linedata} options={lineOptions}/>
+            <Line data={filteredLineData} options={lineOptions}/>
         </Grid>
       </Grid>
       <br/>
